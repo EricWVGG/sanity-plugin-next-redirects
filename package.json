@@ -33,8 +33,8 @@
   "scripts": {
     "build": "plugin-kit verify-package --silent && pkg-utils build --strict --check --clean",
     "link-watch": "plugin-kit link-watch",
-    "prepublishOnly": "npm run build",
-    "publish": "npm login && npm publish",
+    "prepublishOnly": "pnpm run build",
+    "publish": "npm login && pnpm publish",
     "watch": "pkg-utils watch --strict"
   },
   "dependencies": {
@@ -65,15 +65,22 @@
     "styled-components": "^6.1"
   },
   "engines": {
-    "node": ">=18.0.0 < 23"
+    "node": ">=18.0.0 < 23",
+    "pnpm": ">=9"
   },
+  "packageManager": "pnpm@10.33.0",
   "sanityPlugin": {
     "linkWatch": {
-      "command": "npm run watch",
+      "command": "pnpm run watch",
       "extensions": "js,png,svg,gif,jpeg,css"
     },
     "verifyPackage": {
       "eslintImports": false
     }
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }

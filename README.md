@@ -22,7 +22,7 @@ or
 
 or
 
-`pn add sanity-plugin-next-redirects @sanity/ui @sanity/icons`
+`pnpm add sanity-plugin-next-redirects @sanity/ui @sanity/icons`
 
 ### Create path resolvers.
 

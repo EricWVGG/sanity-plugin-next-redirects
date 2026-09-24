@@ -88,14 +88,16 @@ To add an option: add it to `types.d.ts`, destructure it and give it a default i
 
 ## Build and tooling
 
+- Package manager: pnpm (`packageManager` field in `package.json` pins the version; `pnpm-lock.yaml` is the committed lockfile — there is no `package-lock.json`). Use `pnpm install`, not `npm install`.
 - Framework: `@sanity/plugin-kit` + `@sanity/pkg-utils`. Output goes to `dist/` as CJS and ESM, plus `.d.ts`.
-- `npm run build` runs `plugin-kit verify-package` and then `pkg-utils build --strict --check --clean`. Run it after any change. It's the main correctness check, covering types and API Extractor.
-- `npm run watch` / `npm run link-watch` (yalc) test the plugin in a real Studio. The repo has no Studio and no test suite.
+- `pnpm run build` runs `plugin-kit verify-package` and then `pkg-utils build --strict --check --clean`. Run it after any change. It's the main correctness check, covering types and API Extractor.
+- `pnpm run watch` / `pnpm run link-watch` (yalc) test the plugin in a real Studio. The repo has no Studio and no test suite.
 - `pkg-utils` treats everything in `dependencies` and `peerDependencies` as external by default (never bundled into `dist/index.js`) — don't add an `external`/`externals` override to `package.config.ts` expecting to force-bundle a peer; its `external` config can only add to that default list, not remove from it. The API Extractor release-tag rules are turned off, but exported symbols still use a `/** ... @public */` JSDoc block by convention.
 - TypeScript is strict with `moduleResolution: bundler` and `jsx: preserve`.
 - Style is set by Prettier (`.prettierrc`: no semicolons, single quotes, no bracket spacing, 100 cols) and ESLint (`eslint-config-sanity`). Match the existing formatting.
-- Peer dependencies are `sanity` ^5 || ^6, `react` ^19, `next-sanity` ^13, `styled-components` ^6.1, `@sanity/ui`, and `@sanity/icons` — anything singleton-sensitive (shares React context/theming with the Studio) or that the README tells consumers to install themselves. They're also pinned in `devDependencies` so local builds don't depend on npm's peer-auto-install. `next-sanity` supplies `defineQuery` and the `SanityClient` type. Plain bundled utilities (`pluralize-esm`, `sanity-advanced-validators`) stay in `dependencies` only.
-- Publishing: `npm run publish` (`prepublishOnly` builds first).
+- Peer dependencies are `sanity` ^5 || ^6, `react` ^19, `next-sanity` ^13, `styled-components` ^6.1, `@sanity/ui`, and `@sanity/icons` — anything singleton-sensitive (shares React context/theming with the Studio) or that the README tells consumers to install themselves. They're also pinned in `devDependencies` so local builds don't depend on peer-auto-install. `next-sanity` supplies `defineQuery` and the `SanityClient` type. Plain bundled utilities (`pluralize-esm`, `sanity-advanced-validators`) stay in `dependencies` only.
+- `package.json` has a `pnpm.onlyBuiltDependencies: ["esbuild"]` allowlist so `pnpm install` runs esbuild's postinstall script (which links its platform binary) without an interactive `pnpm approve-builds` prompt. Add a new entry here, don't run `pnpm approve-builds` and leave it unrecorded, if another dependency needs its install script allowed.
+- Publishing: `pnpm run publish` (`prepublishOnly` builds first; the script still shells out to `npm login` since pnpm has no login command of its own, then runs `pnpm publish`).
 
 ## Known quirks and gotchas
 
