@@ -16,14 +16,15 @@ export const generateRedirects = async (
 ): Promise<Array<Redirect>> => {
   const data = await client.fetch(customRedirectQuery ?? defaultRedirectQuery)
   return data.reduce((acc: Array<Redirect>, doc: any) => {
-    const destination = pathResolvers.hasOwnProperty(doc.destination._type)
-      ? pathResolvers[doc.destination._type](doc.destination)
-      : null
+    const resolvePath = pathResolvers[doc.destination._type]
+    if (!resolvePath) {
+      return acc
+    }
     return [
       ...acc,
       {
         source: doc.url,
-        destination,
+        destination: resolvePath(doc.destination),
         permanent: doc.redirectType === 'PERMANENT',
       },
     ]

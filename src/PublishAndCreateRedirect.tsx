@@ -95,7 +95,7 @@ export const PublishAndCreateRedirect =
       }
       if (suppressDialog) {
         debugMessage('slug change; proceed without modal check')
-        void createRedirectAndPublish(draft, oldPath)
+        void createRedirectAndPublish(draft, oldPath, newPath)
       } else {
         debugMessage('slug change; display proceed options')
         setRedirectPath(oldPath)
@@ -105,7 +105,11 @@ export const PublishAndCreateRedirect =
       }
     }
 
-    const createRedirectAndPublish = async (destination: SanityDocument, redirectPath: string) => {
+    const createRedirectAndPublish = async (
+      destination: SanityDocument,
+      redirectPath: string,
+      destinationPath: string,
+    ) => {
       if (!destination || !redirectPath || !destinationPath) {
         debugMessage('ERROR (should be unreachable')
         return
@@ -118,13 +122,9 @@ export const PublishAndCreateRedirect =
           url: destinationPath,
         },
       )
-      if (circularRedirects) {
+      if (circularRedirects.length) {
         debugMessage(JSON.stringify(circularRedirects))
-        await Promise.all(
-          circularRedirects.map((r: {_id: string}) => {
-            client.delete(r._id)
-          }),
-        )
+        await Promise.all(circularRedirects.map((r: {_id: string}) => client.delete(r._id)))
       }
 
       await client.create({
@@ -189,7 +189,9 @@ export const PublishAndCreateRedirect =
               destinationPath={destinationPath}
               closeDialogBox={() => setDialogOpen(false)}
               publishNow={publishNow}
-              createRedirectAndPublish={() => createRedirectAndPublish(destination!, redirectPath)}
+              createRedirectAndPublish={() =>
+                createRedirectAndPublish(destination!, redirectPath, destinationPath!)
+              }
               redirectType={redirectType}
               setRedirectType={setRedirectType}
               hideRedirectType={hideRedirectType!}

@@ -1,0 +1,103 @@
+# AGENTS.md
+
+Notes for AI agents working on `sanity-plugin-next-redirects`. Read this before changing code. `README.md` is the user-facing documentation; this file covers how the package works internally.
+
+## What this package does
+
+It's a Sanity Studio (v5/v6) plugin plus a small server-side helper for Next.js:
+
+1. **In Sanity Studio**, it registers a `redirect` document type and replaces the default **Publish** action on selected document types. If publishing would change a document's URL, it asks the editor (or skips asking, with `suppressDialog`) whether to create a `redirect` document from the old path to the document.
+2. **In Next.js**, `generateRedirects(client, pathResolvers)` fetches every `redirect` document and turns it into Next's `redirects()` format (`{source, destination, permanent}`).
+
+A redirect stores a **reference** to the destination document, not a path. The destination path is computed when Next builds, so a redirect always points to the document's *current* URL. Redirects don't chain.
+
+## The central concept: `pathResolvers`
+
+```ts
+type PathResolver = (doc: any) => string
+type PathResolvers = Record<string, PathResolver> // key = Sanity document type name
+```
+
+The consumer writes one `pathResolvers` object and passes it to both the Studio plugin and `generateRedirects`. Its keys do four jobs:
+
+- They choose which document types get the custom Publish action (`sanityPluginNextRedirects.tsx`).
+- They become the `to:` list of the `destination` reference field in the generated schema (`redirectSchema.ts`).
+- The Publish action uses them to compute old and new paths (`resolvePath(published)` vs. `resolvePath(draft)`).
+- `generateRedirects` uses them to turn `doc.destination` into a path.
+
+In the Studio, resolvers receive full documents. In `generateRedirects`, they receive whatever `redirectQuery` projects for `destination`. By default that's only `{_type, slug}`. A resolver that needs other fields (a date, for example) needs a custom query, passed as the third argument to `generateRedirects`.
+
+## Source layout (`src/`)
+
+| File | Role |
+| --- | --- |
+| `index.ts` | Public exports. Everything exported here is public API. |
+| `sanityPluginNextRedirects.tsx` | `definePlugin`. Applies option defaults, registers the schema via `withRedirectSchema`, and swaps the `publish` action for `PublishAndCreateRedirect` on document types that have a key in `pathResolvers`. |
+| `PublishAndCreateRedirect.tsx` | The document action (React hook-based). Compares paths, shows the dialog, deletes circular redirects, creates the redirect doc through `context.getClient`, shows an optional toast, and then publishes. |
+| `DefaultDialogBox.tsx` | Default dialog UI (`@sanity/ui` + `styled-components`). Consumers can replace it with `dialogBoxComponent`, which receives `DialogBoxProps`. |
+| `redirectSchema.ts` | `createRedirectSchema(types, documentTitleKey)` builds the `redirect` type. `withRedirectSchema(options)` is the schema-types reducer, and uses `customRedirectSchema` when one is provided. |
+| `sampleRedirectSchema.ts` | Hardcoded example schema that consumers copy. It isn't used internally. Keep it in sync with `createRedirectSchema`. |
+| `redirectQuery.ts` | Default GROQ query (`defineQuery` from `next-sanity`). |
+| `generateRedirects.ts` | Next.js helper. It runs in `next.config.ts` (Node), not in the Studio. |
+| `Icons.tsx` | 307/308 preview icons for the redirect list. |
+| `types.d.ts` | `SanityNextRedirectsOptions`, `DialogBoxProps`, `PathResolver(s)`, `RedirectTypeEnum`. |
+
+The root files `sanity.json` and `v2-incompatible.js` are plugin-kit boilerplate that shows an "incompatible" dialog in Sanity v2. Leave them alone.
+
+## Redirect document contract
+
+The tooling depends on these fields. A custom schema must keep them:
+
+- `url`: string, a relative path beginning with `/`. It's validated with `regex` from `sanity-advanced-validators`.
+- `destination`: reference to a document whose type is a key in `pathResolvers`.
+- `redirectType`: `'PERMANENT' | 'TEMPORARY'`. `permanent: true` means 308 and `false` means 307 in Next.
+
+The schema name defaults to `redirect`. With `customRedirectSchema`, the plugin creates documents under `customRedirectSchema.name` (`redirectSchemaName`). However, `redirectQuery` and the circular-redirect check in `PublishAndCreateRedirect` have `_type == 'redirect'` hardcoded.
+
+## Plugin options (`SanityNextRedirectsOptions`)
+
+Defaults are applied in `componentConfigWithDefaults` in `sanityPluginNextRedirects.tsx`:
+
+- `pathResolvers` (required)
+- `apiVersion`: default `'2025-08-25'`
+- `toastMessage`: typed as required, but in practice optional (no toast is shown when it's empty)
+- `toastDuration`: default `10000`
+- `dialogBoxComponent`: default `DefaultDialogBox`
+- `documentTitleKey`: default `'title'`, used for the redirect preview subtitle
+- `hideRedirectType`: default `false`
+- `customRedirectSchema`
+- `suppressDialog`: default `false`
+- `debug`: uses `alert()` to report each step of the Publish action
+- `redirectSchemaName`: derived internally, not set by users
+
+To add an option: add it to `types.d.ts`, destructure it and give it a default in `componentConfigWithDefaults`, use it where needed, and document it in `README.md`.
+
+## Publish action flow (`PublishAndCreateRedirect`)
+
+1. `onHandle` → `checkForSlugChange(draft, published)`.
+2. With no published version (first publish), or when the old and new paths match, it runs `publishNow()`.
+3. When the path changed and `suppressDialog` is set, it runs `createRedirectAndPublish()` without showing the dialog. Otherwise it stores `redirectPath`/`destinationPath`/`destination` in state and opens the dialog.
+4. `createRedirectAndPublish`:
+   - deletes any existing `redirect` whose `url` equals the new path, so the new path doesn't redirect back to itself
+   - creates the redirect document (`destination._ref = id`)
+   - shows the toast if one is configured
+   - calls `publishNow()`
+5. `publishNow` runs `publish.execute()` and `onComplete()`, then resets state.
+
+`PublishAndCreateRedirect(context, config)` is a factory that returns the action component, so hooks are called inside the returned function.
+
+## Build and tooling
+
+- Framework: `@sanity/plugin-kit` + `@sanity/pkg-utils`. Output goes to `dist/` as CJS and ESM, plus `.d.ts`.
+- `npm run build` runs `plugin-kit verify-package` and then `pkg-utils build --strict --check --clean`. Run it after any change. It's the main correctness check, covering types and API Extractor.
+- `npm run watch` / `npm run link-watch` (yalc) test the plugin in a real Studio. The repo has no Studio and no test suite.
+- `pkg-utils` treats everything in `dependencies` and `peerDependencies` as external by default (never bundled into `dist/index.js`) — don't add an `external`/`externals` override to `package.config.ts` expecting to force-bundle a peer; its `external` config can only add to that default list, not remove from it. The API Extractor release-tag rules are turned off, but exported symbols still use a `/** ... @public */` JSDoc block by convention.
+- TypeScript is strict with `moduleResolution: bundler` and `jsx: preserve`.
+- Style is set by Prettier (`.prettierrc`: no semicolons, single quotes, no bracket spacing, 100 cols) and ESLint (`eslint-config-sanity`). Match the existing formatting.
+- Peer dependencies are `sanity` ^5 || ^6, `react` ^19, `next-sanity` ^13, `styled-components` ^6.1, `@sanity/ui`, and `@sanity/icons` — anything singleton-sensitive (shares React context/theming with the Studio) or that the README tells consumers to install themselves. They're also pinned in `devDependencies` so local builds don't depend on npm's peer-auto-install. `next-sanity` supplies `defineQuery` and the `SanityClient` type. Plain bundled utilities (`pluralize-esm`, `sanity-advanced-validators`) stay in `dependencies` only.
+- Publishing: `npm run publish` (`prepublishOnly` builds first).
+
+## Known quirks and gotchas
+
+- `generateRedirects` imports from `next-sanity`, and so does `redirectQuery`. The whole package therefore needs `next-sanity` even when it's used only in the Studio.
+- `sampleRedirectSchema.ts` has the icon import commented out on purpose. It's meant to be copied into consumer projects, where the import path would be `sanity-plugin-next-redirects`.

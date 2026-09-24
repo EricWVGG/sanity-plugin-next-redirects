@@ -3,7 +3,6 @@ import {defineConfig} from '@sanity/pkg-utils'
 export default defineConfig({
   dist: 'dist',
   tsconfig: 'tsconfig.dist.json',
-  externals: [], // Explicitly bundle all dependencies, including @sanity/ui
   extract: {
     rules: {
       'ae-incompatible-release-tags': 'off',

@@ -67,13 +67,13 @@ Note: if you have already have functions like these for your sitemap or RSS feed
 
 ```typescript
 // sanity.config.ts
-import {sanityNextRedirects} from 'sanity-plugin-next-redirects'
+import {sanityPluginNextRedirects} from 'sanity-plugin-next-redirects'
 import pathResolvers from 'path/to/pathResolvers'
 
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
     }),
   ],
@@ -157,7 +157,7 @@ If your schema documents use a field other than `title` to denote their titles (
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
       documentTitleKey: 'name',
     }),
@@ -180,7 +180,7 @@ import {customRedirectSchema} from 'path/to/schema/files'
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
       customRedirectSchema,
     }),
@@ -239,7 +239,7 @@ The popup uses the Sanity Client to create the automatic redirects. If you want 
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
       apiVersion: process.env.SANITY_API_VERSION,
     }),
@@ -257,7 +257,7 @@ You can pop up a "toast" message when a redirect is made. I like to remind users
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
       toastMessage: 'Your redirect won’t go live until the site is deployed.',
       toastDuration: 50000,
@@ -279,7 +279,7 @@ import {CustomRedirectDialogBox} from 'path/to/your/component'
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
       dialogBoxComponent: CustomRedirectDialogBox,
     }),
@@ -300,7 +300,7 @@ import {CustomRedirectDialogBox} from 'path/to/your/component'
 export default defineConfig({
   // …
   plugins: [
-    sanityNextRedirects({
+    sanityPluginNextRedirects({
       pathResolvers,
       suppressDialog: true,
     }),
