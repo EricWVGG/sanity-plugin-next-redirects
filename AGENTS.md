@@ -101,6 +101,23 @@ It is a factory that returns the action component, so hooks are called inside th
 - `package.json` has a `pnpm.onlyBuiltDependencies: ["esbuild"]` allowlist so `pnpm install` runs esbuild's postinstall script (which links its platform binary) without an interactive `pnpm approve-builds` prompt. Add a new entry here, don't run `pnpm approve-builds` and leave it unrecorded, if another dependency needs its install script allowed.
 - Publishing: `pnpm run publish` (`prepublishOnly` builds first; the script still shells out to `npm login` since pnpm has no login command of its own, then runs `pnpm publish`).
 
+## Versioning and releases
+
+The package follows standard [semver](https://semver.org/):
+
+- **Patch** (`1.0.x`): bug fixes only.
+- **Minor** (`1.x.0`): a new plugin option, export, or other backward-compatible feature. Widening a peer range to a new major (e.g. adding `^8.0.0` to `sanity`) is a minor bump.
+- **Major** (`x.0.0`): any breaking change — a removed or renamed export or option, a changed signature or default, a change to the redirect document contract or to behavior that existing users rely on, or dropping a supported major from any `peerDependencies` range.
+
+Before any release, update `version` in `package.json` yourself; don't wait to be asked:
+
+1. Find what is already released: `npm view sanity-plugin-next-redirects version`, and `git describe --tags --abbrev=0` if the repo has tags (releases up to 0.4.1 were not tagged).
+2. Review the changes since then (`git log <last-release>..HEAD`, `git diff`) and pick the highest bump the rules above call for.
+3. Edit `version` in `package.json`. Bump once per release: if `version` is already ahead of the last release, don't bump it again unless the new changes call for a bigger bump.
+4. Tell the user which bump you chose and why.
+
+Don't commit, tag, or run `pnpm run publish` unless the user asks (`prepublishOnly` runs the build).
+
 ## Known quirks and gotchas
 
 - `generateRedirects` imports from `next-sanity`, and so does `redirectQuery`. The whole package therefore needs `next-sanity` even when it's used only in the Studio.
