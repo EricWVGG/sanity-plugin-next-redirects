@@ -4,7 +4,7 @@ Notes for AI agents working on `sanity-plugin-next-redirects`. Read this before 
 
 ## What this package does
 
-It's a Sanity Studio (v5/v6) plugin plus a small server-side helper for Next.js:
+It's a Sanity Studio (v5/v6/v7) plugin plus a small server-side helper for Next.js:
 
 1. **In Sanity Studio**, it registers a `redirect` document type and replaces the default **Publish** action on selected document types. If publishing would change a document's URL, it asks the editor (or skips asking, with `suppressDialog`) whether to create a `redirect` document from the old path to the document.
 2. **In Next.js**, `generateRedirects(client, pathResolvers)` fetches every `redirect` document and turns it into Next's `redirects()` format (`{source, destination, permanent}`).
@@ -82,9 +82,11 @@ To add an option: add it to `types.d.ts`, destructure it and give it a default i
    - creates the redirect document (`destination._ref = id`)
    - shows the toast if one is configured
    - calls `publishNow()`
-5. `publishNow` runs `publish.execute()` and `onComplete()`, then resets state.
+5. `publishNow` calls the Studio's own publish action (`publish.onHandle()`), then resets state.
 
-`PublishAndCreateRedirect(context, config)` is a factory that returns the action component, so hooks are called inside the returned function.
+`PublishAndCreateRedirect(context, config, publishAction)` wraps the Studio's built-in publish action instead of calling `useDocumentOperation`, which Sanity 7 no longer exports from `sanity`. Label, disabled state, validation, permissions and shortcut all come from the wrapped action; when it returns `null`, so does this one.
+
+It is a factory that returns the action component, so hooks are called inside the returned function.
 
 ## Build and tooling
 
@@ -95,7 +97,7 @@ To add an option: add it to `types.d.ts`, destructure it and give it a default i
 - `pkg-utils` treats everything in `dependencies` and `peerDependencies` as external by default (never bundled into `dist/index.js`) — don't add an `external`/`externals` override to `package.config.ts` expecting to force-bundle a peer; its `external` config can only add to that default list, not remove from it. The API Extractor release-tag rules are turned off, but exported symbols still use a `/** ... @public */` JSDoc block by convention.
 - TypeScript is strict with `moduleResolution: bundler` and `jsx: preserve`.
 - Style is set by Prettier (`.prettierrc`: no semicolons, single quotes, no bracket spacing, 100 cols) and ESLint (`eslint-config-sanity`). Match the existing formatting.
-- Peer dependencies are `sanity` ^5 || ^6, `react` ^19, `next-sanity` ^13, `styled-components` ^6.1, `@sanity/ui`, and `@sanity/icons` — anything singleton-sensitive (shares React context/theming with the Studio) or that the README tells consumers to install themselves. They're also pinned in `devDependencies` so local builds don't depend on peer-auto-install. `next-sanity` supplies `defineQuery` and the `SanityClient` type. Plain bundled utilities (`pluralize-esm`, `sanity-advanced-validators`) stay in `dependencies` only.
+- Peer dependencies are `sanity` ^5 || ^6 || ^7, `react` ^19, `next-sanity` ^13, `styled-components` ^6.1, `@sanity/ui`, and `@sanity/icons` — anything singleton-sensitive (shares React context/theming with the Studio) or that the README tells consumers to install themselves. They're also pinned in `devDependencies` so local builds don't depend on peer-auto-install. `next-sanity` supplies `defineQuery` and the `SanityClient` type. Plain bundled utilities (`pluralize-esm`, `sanity-advanced-validators`) stay in `dependencies` only.
 - `package.json` has a `pnpm.onlyBuiltDependencies: ["esbuild"]` allowlist so `pnpm install` runs esbuild's postinstall script (which links its platform binary) without an interactive `pnpm approve-builds` prompt. Add a new entry here, don't run `pnpm approve-builds` and leave it unrecorded, if another dependency needs its install script allowed.
 - Publishing: `pnpm run publish` (`prepublishOnly` builds first; the script still shells out to `npm login` since pnpm has no login command of its own, then runs `pnpm publish`).
 

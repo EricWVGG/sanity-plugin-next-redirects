@@ -1,5 +1,6 @@
 import {Button, TextInput, Label, Card, Stack, Flex, Text, Heading, Radio} from '@sanity/ui'
-import {CloseIcon, PublishIcon} from '@sanity/icons'
+import {CloseIcon} from '@sanity/icons/Close'
+import {PublishIcon} from '@sanity/icons/Publish'
 import type {DialogBoxProps} from './types'
 import pluralize from 'pluralize-esm'
 import styled from 'styled-components'

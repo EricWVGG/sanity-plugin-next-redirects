@@ -1,25 +1,29 @@
-import {useState, useEffect, useMemo} from 'react'
-import {
-  useDocumentOperation,
-  type DocumentActionDescription,
-  type DocumentActionProps,
-  type DocumentActionsContext,
-  type SanityDocument,
-  type DocumentActionComponent,
+import {useState, useMemo} from 'react'
+import type {
+  DocumentActionDescription,
+  DocumentActionProps,
+  DocumentActionsContext,
+  SanityDocument,
+  DocumentActionComponent,
 } from 'sanity'
 import {useToast} from '@sanity/ui/toast'
 import type {SanityNextRedirectsOptions, RedirectTypeEnum} from './types'
-import {PublishIcon} from '@sanity/icons'
 import {DefaultDialogBox} from './DefaultDialogBox'
 
 /**
  * A document action that detects whether a redirect should be generated.
+ * Wraps the Studio’s own publish action, which still does the publishing, so validation,
+ * permissions and releases behave as they do without this plugin.
  * @public
  */
 
 export const PublishAndCreateRedirect =
-  (context: DocumentActionsContext, config: SanityNextRedirectsOptions) =>
-  (props: DocumentActionProps): DocumentActionComponent | DocumentActionDescription => {
+  (
+    context: DocumentActionsContext,
+    config: SanityNextRedirectsOptions,
+    publishAction: DocumentActionComponent,
+  ) =>
+  (props: DocumentActionProps): DocumentActionDescription | null => {
     const {
       toastMessage,
       toastDuration,
@@ -33,11 +37,8 @@ export const PublishAndCreateRedirect =
 
     const DialogBox = config.dialogBoxComponent ?? DefaultDialogBox
 
-    const {onComplete} = props
-
-    const {id, type} = props
-    const {publish} = useDocumentOperation(id, type)
-    const [isPublishing, setIsPublishing] = useState(false)
+    const {id} = props
+    const publish = publishAction(props)
     const toast = useToast()
     const [isDialogOpen, setDialogOpen] = useState(false)
 
@@ -56,14 +57,6 @@ export const PublishAndCreateRedirect =
         }),
       [context],
     )
-
-    useEffect(() => {
-      // if the isPublishing state was set to true and the draft has changed
-      // to become `null` the document has been published
-      if (isPublishing && !props.draft) {
-        setIsPublishing(false)
-      }
-    }, [props.draft])
 
     const debugMessage = (message: string) => {
       if (debug) {
@@ -149,13 +142,8 @@ export const PublishAndCreateRedirect =
     const publishNow = () => {
       debugMessage('publishing')
       setDialogOpen(false)
-      setIsPublishing(true)
-      // Perform the publish
-      publish.execute()
+      publish?.onHandle?.()
       debugMessage('publish executed')
-      // Signal that the action is completed
-      onComplete()
-      debugMessage('publish complete')
       setRedirectPath(null)
       setDestinationPath(null)
     }
@@ -169,10 +157,13 @@ export const PublishAndCreateRedirect =
       timeSinceCreated = new Date().getTime() - dateOfDocument.getTime()
     }
 
+    // the Studio offers no publish here (a release version, the published perspective)
+    if (!publish) {
+      return null
+    }
+
     return {
-      label: isPublishing ? 'Publishing…' : 'Publish',
-      icon: PublishIcon,
-      disabled: !props.draft,
+      ...publish,
       onHandle: () => checkForSlugChange(props.draft, props.published),
       dialog: isDialogOpen &&
         !!redirectPath &&

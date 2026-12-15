@@ -43,7 +43,7 @@ export const sanityPluginNextRedirects = definePlugin<SanityNextRedirectsOptions
         inputs.map((input) =>
           input.action === 'publish' &&
           Object.keys(config.pathResolvers).includes(context.schemaType)
-            ? PublishAndCreateRedirect(context, componentConfigWithDefaults(config))
+            ? PublishAndCreateRedirect(context, componentConfigWithDefaults(config), input)
             : input
         ),
     },
