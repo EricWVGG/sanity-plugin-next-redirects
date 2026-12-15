@@ -16,7 +16,7 @@ export interface SanityNextRedirectsOptions {
 
 export type RedirectTypeEnum = 'PERMANENT' | 'TEMPORARY'
 
-type DialogBoxProps = {
+export type DialogBoxProps = {
   redirectPath: string
   destinationPath: string
   hideRedirectType: boolean
@@ -25,11 +25,19 @@ type DialogBoxProps = {
   timeSinceCreated?: number | null
   type?: string
   id?: string
-  closeDialogBox: (b: SetStateAction<boolean>) => void
+  closeDialogBox: () => void
   createRedirectAndPublish: () => void
   publishNow: () => void
 }
 
+/**
+ * Returns the URL path of a document.
+ * @public
+ */
 export type PathResolver = (doc: any) => string
 
+/**
+ * Path resolvers, keyed by document type name.
+ * @public
+ */
 export type PathResolvers = Record<string, PathResolver>

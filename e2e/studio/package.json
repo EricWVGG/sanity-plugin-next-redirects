@@ -1,0 +1,9 @@
+{
+  "name": "next-redirects-e2e-studio",
+  "private": true,
+  "description": "Not installed on its own: packages resolve from the root node_modules. The Sanity CLI requires styled-components to be declared here.",
+  "type": "module",
+  "dependencies": {
+    "styled-components": "^6.7.0"
+  }
+}

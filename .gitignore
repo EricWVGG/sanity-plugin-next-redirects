@@ -58,3 +58,11 @@ yalc.lock
 
 # Compiled plugin
 dist
+
+# End-to-end tests
+e2e/.cache
+e2e/.env.local
+e2e/test-results
+e2e/playwright-report
+e2e/studio/.sanity
+e2e/studio/dist

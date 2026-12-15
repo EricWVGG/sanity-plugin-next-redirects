@@ -16,7 +16,7 @@ export const generateRedirects = async (
 ): Promise<Array<Redirect>> => {
   const data = await client.fetch(customRedirectQuery ?? defaultRedirectQuery)
   return data.reduce((acc: Array<Redirect>, doc: any) => {
-    const resolvePath = pathResolvers[doc.destination._type]
+    const resolvePath = pathResolvers[doc.destination?._type]
     if (!resolvePath) {
       return acc
     }

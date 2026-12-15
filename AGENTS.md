@@ -93,13 +93,28 @@ It is a factory that returns the action component, so hooks are called inside th
 - Package manager: pnpm (`packageManager` field in `package.json` pins the version; `pnpm-lock.yaml` is the committed lockfile — there is no `package-lock.json`). Use `pnpm install`, not `npm install`.
 - Framework: `@sanity/plugin-kit` + `@sanity/pkg-utils`. Output goes to `dist/` as CJS and ESM, plus `.d.ts`.
 - `pnpm run build` runs `plugin-kit verify-package` and then `pkg-utils build --strict --check --clean`. Run it after any change. It's the main correctness check, covering types and API Extractor.
-- `pnpm run watch` / `pnpm run link-watch` (yalc) test the plugin in a real Studio. The repo has no Studio and no test suite.
+- `pnpm run watch` / `pnpm run link-watch` (yalc) test the plugin in a real Studio by hand.
+- `pnpm run test:e2e` runs the end-to-end tests. See the next section.
 - `pkg-utils` treats everything in `dependencies` and `peerDependencies` as external by default (never bundled into `dist/index.js`) — don't add an `external`/`externals` override to `package.config.ts` expecting to force-bundle a peer; its `external` config can only add to that default list, not remove from it. The API Extractor release-tag rules are turned off, but exported symbols still use a `/** ... @public */` JSDoc block by convention.
 - TypeScript is strict with `moduleResolution: bundler` and `jsx: preserve`.
 - Style is set by Prettier (`.prettierrc`: no semicolons, single quotes, no bracket spacing, 100 cols) and ESLint (`eslint-config-sanity`). Match the existing formatting.
 - Peer dependencies are `sanity` ^5 || ^6 || ^7, `react` ^19, `next-sanity` ^13, `styled-components` ^6.1, `@sanity/ui`, and `@sanity/icons` — anything singleton-sensitive (shares React context/theming with the Studio) or that the README tells consumers to install themselves. They're also pinned in `devDependencies` so local builds don't depend on peer-auto-install. `next-sanity` supplies `defineQuery` and the `SanityClient` type. Plain bundled utilities (`pluralize-esm`, `sanity-advanced-validators`) stay in `dependencies` only.
 - `package.json` has a `pnpm.onlyBuiltDependencies: ["esbuild"]` allowlist so `pnpm install` runs esbuild's postinstall script (which links its platform binary) without an interactive `pnpm approve-builds` prompt. Add a new entry here, don't run `pnpm approve-builds` and leave it unrecorded, if another dependency needs its install script allowed.
 - Publishing: `pnpm run publish` (`prepublishOnly` builds first; the script still shells out to `npm login` since pnpm has no login command of its own, then runs `pnpm publish`).
+
+## End-to-end tests (`e2e/`)
+
+`pnpm run test:e2e` builds the package, chooses a Sanity project (`e2e/provision.mjs`), and runs Playwright against a small Studio (`e2e/studio`) that loads the plugin from `dist/`. One-time setup: `pnpm exec playwright install chromium`. The tests cover the installed Sanity version only.
+
+- **Project.** By default the tests create an anonymous throw-away project with `sanity new`, which accepts Sanity's Terms of Service. Sanity deletes it after 72 hours. It is cached in `e2e/.cache` and reused until less than 2 hours remain. `pnpm run test:e2e:fresh` forces a new one, but creation is rate limited per machine.
+- **Your own project.** Set these in the shell or in `e2e/.env.local` (gitignored):
+  - `SANITY_E2E_PROJECT_ID`: the project to use.
+  - `SANITY_E2E_TOKEN`: an Editor token. Required with a project ID.
+  - `SANITY_E2E_DATASET`: default `next-redirects-e2e`. It must already exist. `production` is refused because the tests delete documents: every `redirect`, `customRedirect`, `e2ePage`, `e2eArticle` and `e2eNote` in the dataset.
+  - The project must also allow the CORS origin `http://localhost:3333` with credentials.
+- **Port 3333 must be free.** It is one of the two origins an unclaimed project allows, and the tests never reuse a running Studio.
+- **Secrets.** Files in `e2e/.cache` contain tokens. Keep Playwright tracing off, and never print the token, the claim link, or raw `sanity new` output. Playwright puts the full URL in navigation errors, so open the Studio only through `openDocument` in `e2e/helpers.ts`, which hides it.
+- One test is an expected failure: the circular-redirect check ignores custom schema names (see "Redirect document contract"). If you fix that, remove its `test.fail()`.
 
 ## Versioning and releases
 
