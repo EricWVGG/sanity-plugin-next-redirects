@@ -40,7 +40,7 @@ In the Studio, resolvers receive full documents. In `generateRedirects`, they re
 | `redirectQuery.ts` | Default GROQ query (`defineQuery` from `next-sanity`). |
 | `generateRedirects.ts` | Next.js helper. It runs in `next.config.ts` (Node), not in the Studio. |
 | `Icons.tsx` | 307/308 preview icons for the redirect list. |
-| `types.d.ts` | `SanityNextRedirectsOptions`, `DialogBoxProps`, `PathResolver(s)`, `RedirectTypeEnum`. |
+| `types.ts` | `SanityNextRedirectsOptions`, `DialogBoxProps`, `PathResolver(s)`, `RedirectTypeEnum`. |
 
 The root files `sanity.json` and `v2-incompatible.js` are plugin-kit boilerplate that shows an "incompatible" dialog in Sanity v2. Leave them alone.
 
@@ -70,7 +70,7 @@ Defaults are applied in `componentConfigWithDefaults` in `sanityPluginNextRedire
 - `debug`: uses `alert()` to report each step of the Publish action
 - `redirectSchemaName`: derived internally, not set by users
 
-To add an option: add it to `types.d.ts`, destructure it and give it a default in `componentConfigWithDefaults`, use it where needed, and document it in `README.md`.
+To add an option: add it to `types.ts`, destructure it and give it a default in `componentConfigWithDefaults`, use it where needed, and document it in `README.md`.
 
 ## Publish action flow (`PublishAndCreateRedirect`)
 

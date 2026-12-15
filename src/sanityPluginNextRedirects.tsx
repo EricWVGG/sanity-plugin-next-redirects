@@ -43,7 +43,11 @@ export const sanityPluginNextRedirects = definePlugin<SanityNextRedirectsOptions
         inputs.map((input) =>
           input.action === 'publish' &&
           Object.keys(config.pathResolvers).includes(context.schemaType)
-            ? PublishAndCreateRedirect(context, componentConfigWithDefaults(config), input)
+            ? // tagged as the publish action, or the Studio makes “Schedule publish” the main button
+              Object.assign(
+                PublishAndCreateRedirect(context, componentConfigWithDefaults(config), input),
+                {action: 'publish' as const},
+              )
             : input
         ),
     },
