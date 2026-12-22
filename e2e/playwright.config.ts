@@ -5,8 +5,8 @@ import {readTarget} from './target'
 const {projectId, dataset} = readTarget()
 
 export default defineConfig({
-  testDir: __dirname,
-  outputDir: join(__dirname, 'test-results'),
+  testDir: import.meta.dirname,
+  outputDir: join(import.meta.dirname, 'test-results'),
   reporter: 'list',
   // every test shares one dataset
   workers: 1,
@@ -23,7 +23,7 @@ export default defineConfig({
   webServer: {
     // 3333 is one of the two origins that CORS allows on an unclaimed project
     command: '../../node_modules/.bin/sanity dev --port 3333',
-    cwd: join(__dirname, 'studio'),
+    cwd: join(import.meta.dirname, 'studio'),
     url: 'http://localhost:3333',
     env: {SANITY_STUDIO_PROJECT_ID: projectId, SANITY_STUDIO_DATASET: dataset},
     // never test against some other Studio

@@ -17,7 +17,7 @@ export default defineCliConfig({
         // the built package, so the tests cover what gets published
         {
           find: /^sanity-plugin-next-redirects$/,
-          replacement: resolve(repoRoot, 'dist/index.mjs'),
+          replacement: resolve(repoRoot, 'dist/index.js'),
         },
         ...(Array.isArray(config.resolve?.alias)
           ? config.resolve.alias
