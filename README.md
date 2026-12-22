@@ -14,15 +14,15 @@ This plugin creates a new `redirect` document type in Sanity. When your users ch
 
 ### Package and dependencies
 
-`npm add sanity-plugin-next-redirects @sanity/ui @sanity/icons`
+`npm add sanity-plugin-next-redirects`
 
 or
 
-`yarn install sanity-plugin-next-redirects @sanity/ui @sanity/icons`
+`yarn install sanity-plugin-next-redirects`
 
 or
 
-`pnpm add sanity-plugin-next-redirects @sanity/ui @sanity/icons`
+`pnpm add sanity-plugin-next-redirects`
 
 ### Create path resolvers.
 
